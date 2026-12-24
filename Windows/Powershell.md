@@ -5,9 +5,10 @@
 # 🖥️ SYSTEM MANAGEMENT
 # =====================================
 
-# 'u' - Upgrade all packages via winget, including unknown sources
+# 'u' - Upgrade WinGet packages, including those with unknown versions, then update uv
 function u {
     winget upgrade --all --include-unknown
+    uv self update
 }
 
 # 'eb' - Empty the Recycle Bin with error handling
