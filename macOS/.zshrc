@@ -1,349 +1,137 @@
-#### =========================================================
-#### ~/.zshrc — macOS Apple Silicon
-#### User + Root Safe
-#### =========================================================
+# macOS · Apple Silicon · interactive Zsh
+[[ -o interactive ]] || return
 
-
-##### =========================================================
-##### USER / ROOT DETECTION
-##### =========================================================
-
-if [[ $EUID -eq 0 ]]; then
-    IS_ROOT=1
-else
-    IS_ROOT=0
+# Keep privileged shells independent of user plugins and completion caches.
+if (( EUID == 0 )); then
+    PATH=/usr/bin:/bin:/usr/sbin:/sbin
+    fpath=(/usr/share/zsh/$ZSH_VERSION/functions /usr/share/zsh/site-functions)
+    PROMPT='%F{red}┌─%F{white}%n🍎%m%F{red} [%~]%f
+%F{red}└─%F{white}# %f'
+    RPROMPT='%F{yellow}%*%f'
+    alias rm='rm -i' cp='cp -i' mv='mv -i'
+    return
 fi
 
-
-##### =========================================================
-##### PATH / HOMEBREW
-##### =========================================================
-
-# Base macOS system paths
-export PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-
-# Apple Silicon Homebrew — user only
-if [[ $IS_ROOT -eq 0 && -x /opt/homebrew/bin/brew ]]; then
-    eval "$(/opt/homebrew/bin/brew shellenv)"
+# Login shells initialize Homebrew in ~/.zprofile.
+typeset -gU path PATH fpath
+if [[ -x /opt/homebrew/bin/brew && ( $HOMEBREW_PREFIX != /opt/homebrew || :$PATH: != *:/opt/homebrew/bin:* ) ]]; then
+    eval "$(/opt/homebrew/bin/brew shellenv zsh)"
 fi
 
-# Homebrew Python unversioned commands: python, pip
-if [[ $IS_ROOT -eq 0 && -d /opt/homebrew/opt/python@3.14/libexec/bin ]]; then
-    export PATH="/opt/homebrew/opt/python@3.14/libexec/bin:$PATH"
-fi
+# Keep Python 3.14 as the default. Activated environments take precedence.
+for _rj_dir in /opt/homebrew/opt/python@3.14/libexec/bin \
+    "$HOME/Library/Python/3.14/bin" "$HOME/.local/bin" \
+    "$HOME/.lmstudio/bin" "$HOME/.grok/bin"; do
+    [[ -d $_rj_dir ]] && path=("$_rj_dir" "${path[@]}")
+done
+[[ -d $HOME/.docker/bin ]] && path+=("$HOME/.docker/bin")
+[[ -n $CONDA_PREFIX && -d $CONDA_PREFIX/bin ]] && path=("$CONDA_PREFIX/bin" "${path[@]}")
+[[ -n $VIRTUAL_ENV && -d $VIRTUAL_ENV/bin ]] && path=("$VIRTUAL_ENV/bin" "${path[@]}")
 
-# User-specific application paths
-if [[ $IS_ROOT -eq 0 ]]; then
-
-    # User-installed Python programs
-    [[ -d "$HOME/Library/Python/3.14/bin" ]] && \
-        export PATH="$HOME/Library/Python/3.14/bin:$PATH"
-
-    # LM Studio CLI
-    [[ -d "$HOME/.lmstudio/bin" ]] && \
-        export PATH="$HOME/.lmstudio/bin:$PATH"
-
-    # Grok CLI
-    [[ -d "$HOME/.grok/bin" ]] && \
-        export PATH="$HOME/.grok/bin:$PATH"
-
-fi
-
-# Remove duplicate PATH entries
-typeset -U path PATH
-
-
-##### =========================================================
-##### ZSH CACHE / HISTORY
-##### =========================================================
-
+# History is persistent. Only completion data belongs in the cache.
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
-
-mkdir -p "$XDG_CACHE_HOME/zsh"
-
-HISTFILE="$XDG_CACHE_HOME/zsh/history"
-HISTSIZE=50000
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=100000
 SAVEHIST=50000
+unsetopt INC_APPEND_HISTORY INC_APPEND_HISTORY_TIME NULL_GLOB
+setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE HIST_REDUCE_BLANKS
+setopt HIST_EXPIRE_DUPS_FIRST HIST_FIND_NO_DUPS HIST_VERIFY
+setopt NOMATCH EXTENDED_GLOB NO_CASE_GLOB NO_BEEP INTERACTIVE_COMMENTS PIPE_FAIL
 
-
-##### =========================================================
-##### ZSH OPTIONS
-##### =========================================================
-
-# History
-setopt APPEND_HISTORY
-setopt SHARE_HISTORY
-setopt INC_APPEND_HISTORY
-setopt HIST_IGNORE_DUPS
-setopt HIST_REDUCE_BLANKS
-setopt HIST_EXPIRE_DUPS_FIRST
-
-# Globbing
-setopt NO_NOMATCH
-setopt NULL_GLOB
-setopt EXTENDED_GLOB
-setopt NO_CASE_GLOB
-
-# Shell behavior
-setopt NO_BEEP
-setopt INTERACTIVE_COMMENTS
-
-# Pipelines return failure if any command fails
-set -o pipefail
-
-
-##### =========================================================
-##### COMPLETION PATHS
-##### =========================================================
-
-# Docker Desktop completions
-if [[ $IS_ROOT -eq 0 && -d "$HOME/.docker/completions" ]]; then
-    fpath=("$HOME/.docker/completions" $fpath)
-fi
-
-# Grok completions
-if [[ $IS_ROOT -eq 0 && -d "$HOME/.grok/completions/zsh" ]]; then
-    fpath=("$HOME/.grok/completions/zsh" $fpath)
-fi
-
-# Remove duplicate completion paths
-typeset -U fpath
-
-
-##### =========================================================
-##### ZSH COMPLETION
-##### =========================================================
-
-autoload -Uz compinit
-compinit -d "$XDG_CACHE_HOME/zsh/zcompdump"
-
-
-##### =========================================================
-##### COLORS
-##### =========================================================
-
-autoload -Uz colors
-colors
-
-
-##### =========================================================
-##### PROMPT
-##### =========================================================
-
-APPLE_NORMAL="🍏"
-APPLE_ROOT="🍎"
-
-COLOR_NORMAL="%F{green}"
-COLOR_INFO="%F{blue}"
-COLOR_ROOT="%F{red}"
-COLOR_WHITE="%F{white}"
-
-if [[ $IS_ROOT -eq 1 ]]; then
-
-    PROMPT="${COLOR_ROOT}┌─${COLOR_WHITE}%n${APPLE_ROOT}%m${COLOR_ROOT} [%~]%f
-${COLOR_ROOT}└─${COLOR_WHITE}# %f"
-
+# Completion
+for _rj_dir in /opt/homebrew/share/zsh/site-functions \
+    "$HOME/.docker/completions" "$HOME/.grok/completions/zsh"; do
+    [[ -d $_rj_dir ]] && fpath=("$_rj_dir" "${fpath[@]}")
+done
+unset _rj_dir
+autoload -Uz compinit add-zsh-hook
+if [[ -d $XDG_CACHE_HOME/zsh ]] || mkdir -p -m 700 "$XDG_CACHE_HOME/zsh"; then
+    compinit -d "$XDG_CACHE_HOME/zsh/zcompdump-$ZSH_VERSION"
 else
-
-    PROMPT="${COLOR_NORMAL}┌─${COLOR_INFO}%n${APPLE_NORMAL}%m${COLOR_NORMAL} [%~]%f
-${COLOR_NORMAL}└─${COLOR_INFO}$ %f"
-
+    compinit -D
 fi
 
-# Right-side clock
-RPROMPT="%F{yellow}%*%f"
-
-
-##### =========================================================
-##### PRE-COMMAND PROMPT HOOK
-##### =========================================================
-
-precmd() {
-
-    # Capture previous command's exit status immediately
-    local exit_code=$?
-
-    # Set terminal title
-    print -Pn "\e]0;%n@%m: %~\a"
-
-    # Display failures above the next prompt
-    if (( exit_code != 0 )); then
-        print -P "%F{red}[exit ${exit_code}]%f"
+# Prompt and terminal title
+PROMPT='%F{green}┌─%F{blue}%n🍏%m%F{green} [%~]%f
+%F{green}└─%F{blue}$ %f'
+RPROMPT='%F{yellow}%*%f'
+_rj_precmd() {
+    local rc=$? title
+    if [[ -t 1 && $TERM != dumb ]]; then
+        title=${(%):-%n@%m: %~}
+        printf '\033]0;%s\007' "${title//[[:cntrl:]]/}"
     fi
+    (( rc )) && print -P "%F{red}[exit $rc]%f"
+    return 0
 }
+add-zsh-hook precmd _rj_precmd
 
-
-##### =========================================================
-##### GENERAL ALIASES
-##### =========================================================
-
-# Directory listings
-alias ls='ls -G'
-alias ll='ls -lahG'
-alias la='ls -laG'
-alias l='ls -lG'
-alias lt='ls -ltrhG'
-
-# Navigation
-alias ..='cd ..'
-alias ...='cd ../..'
-
-# File operations
-alias rm='rm -i'
-alias cp='cp -i'
-alias mv='mv -i'
-
-# Utilities
-alias grep='grep --color=auto'
-alias c='clear'
-alias h='fc -l 1'
-alias q='exit'
-
-
-##### =========================================================
-##### USER-ONLY SETTINGS
-##### =========================================================
-
-if [[ $IS_ROOT -eq 0 ]]; then
-
-    ##### Editors
-
-    export EDITOR='vim'
-    export VISUAL='vim'
-    export PAGER='less'
-
-
-    ##### Python
-
-    alias python='python3'
-    alias pip='pip3'
-    alias py='python3'
-
-    if command -v ipython3 >/dev/null 2>&1; then
-        alias ipy='ipython3'
-    fi
-
-
-    ##### Networking
-
-    alias myip='curl -s checkip.amazonaws.com'
-    alias lip='ipconfig getifaddr en0'
-    alias ports='lsof -i -P -n | grep LISTEN'
-
-
-    ##### Homebrew
-
-    if command -v brew >/dev/null 2>&1; then
-        export HOMEBREW_NO_ASK=1
-        export HOMEBREW_NO_ENV_HINTS=1
-
-        alias u='brew update && brew upgrade && brew cleanup'
-        alias brewdoctor='brew doctor'
-    fi
-
+# Everyday commands
+export EDITOR=vim VISUAL=vim PAGER=less
+alias ls='ls -G' ll='ls -lahG' la='ls -laG' l='ls -lG' lt='ls -ltrhG'
+alias ..='cd ..' ...='cd ../..'
+alias rm='rm -i' cp='cp -i' mv='mv -i'
+alias grep='grep --color=auto' c=clear h='fc -l 1' q=exit
+alias finder='open .' reload='exec zsh -l' zshrc='vim ~/.zshrc'
+alias pathlist='print -l -- $path'
+alias py=python3
+if (( $+commands[ipython3] )); then
+    alias ipy=ipython3
+elif (( $+commands[ipython] )); then
+    alias ipy=ipython
+fi
+alias venv='uv venv' activate='source .venv/bin/activate' uvr='uv run' jlab='jupyter lab'
+alias dps='docker ps' dpa='docker ps -a' dc='docker compose'
+alias dcu='docker compose up -d' dcd='docker compose down' dlogs='docker compose logs -f'
+if (( $+commands[brew] )); then
+    export HOMEBREW_NO_ASK=1 HOMEBREW_NO_ENV_HINTS=1
+    alias u='brew update && brew upgrade && brew cleanup'
+    alias brewdoctor='brew doctor' bo='brew outdated'
 fi
 
+# Networking
+alias myip='curl -fsS --max-time 10 https://checkip.amazonaws.com'
+alias ports='lsof -nP -iTCP -sTCP:LISTEN'
+lip() {
+    local iface
+    iface=$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')
+    if [[ -n $iface ]] && ipconfig getifaddr "$iface" 2>/dev/null; then
+        return 0
+    fi
+    ipconfig getifaddr en0
+}
 
-##### =========================================================
-##### TAILSCALE
-##### =========================================================
-
-if [[ -x "/Applications/Tailscale.app/Contents/MacOS/Tailscale" ]]; then
-    alias tailscale="/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+# Tailscale
+if [[ -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]]; then
+    alias tailscale='/Applications/Tailscale.app/Contents/MacOS/Tailscale'
 fi
-
-
-# Display all Tailscale peers and addresses
-tsips() {
-
-    if ! command -v jq >/dev/null 2>&1; then
-        echo "Error: jq is required."
-        return 1
-    fi
-
-    if ! command -v tailscale >/dev/null 2>&1; then
-        echo "Error: tailscale command not found."
-        return 1
-    fi
-
-    printf "%-20s %-18s %-40s\n" "HOST" "IPv4" "IPv6"
-    printf "%-20s %-18s %-40s\n" "----" "----" "----"
-
-    tailscale status --json |
-        jq -r '
-            .Peer
-            | to_entries[]
-            | [
-                .value.HostName,
-                ([.value.TailscaleIPs[]? | select(startswith("100."))][0] // "-"),
-                ([.value.TailscaleIPs[]? | select(startswith("fd7a:"))][0] // "-")
-              ]
-            | @tsv
-        ' |
-        while IFS=$'\t' read -r host ipv4 ipv6; do
-            printf "%-20s %-18s %-40s\n" "$host" "$ipv4" "$ipv6"
-        done
+_rj_ts_table() {
+    command -v jq >/dev/null || { print -u2 'jq is required. Run brew install jq.'; return 1; }
+    command -v tailscale >/dev/null || { print -u2 'Tailscale CLI unavailable.'; return 1; }
+    local host ipv4 ipv6
+    printf "%-20s %-18s %-40s\n" HOST IPv4 IPv6 ---- ---- ----
+    tailscale status --json | jq -r --arg mode "$1" '
+        (if $mode == "self" then .Self else .Peer[]? end)
+        | select(. != null)
+        | [(.HostName // "-"),
+           ([.TailscaleIPs[]? | select(contains(":") | not)][0] // "-"),
+           ([.TailscaleIPs[]? | select(contains(":"))][0] // "-")]
+        | @tsv' |
+    while IFS=$'\t' read -r host ipv4 ipv6; do
+        printf "%-20s %-18s %-40s\n" "$host" "$ipv4" "$ipv6"
+    done
 }
-
-
-# Display this Mac's Tailscale addresses
-tsme() {
-
-    if ! command -v jq >/dev/null 2>&1; then
-        echo "Error: jq is required."
-        return 1
-    fi
-
-    if ! command -v tailscale >/dev/null 2>&1; then
-        echo "Error: tailscale command not found."
-        return 1
-    fi
-
-    printf "%-20s %-18s %-40s\n" "HOST" "IPv4" "IPv6"
-    printf "%-20s %-18s %-40s\n" "----" "----" "----"
-
-    tailscale status --json |
-        jq -r '
-            .Self
-            | [
-                .HostName,
-                ([.TailscaleIPs[]? | select(startswith("100."))][0] // "-"),
-                ([.TailscaleIPs[]? | select(startswith("fd7a:"))][0] // "-")
-              ]
-            | @tsv
-        ' |
-        while IFS=$'\t' read -r host ipv4 ipv6; do
-            printf "%-20s %-18s %-40s\n" "$host" "$ipv4" "$ipv6"
-        done
-}
-
-
-# Tailscale ping helper
+tsips() { _rj_ts_table peers; }
+tsme() { _rj_ts_table self; }
 tsping() {
-
-    if [[ -z "$1" ]]; then
-        echo "Usage: tsping <hostname>"
-        return 1
-    fi
-
+    [[ -n $1 ]] || { print -u2 'Usage: tsping <hostname>'; return 1; }
     tailscale ping "$1"
 }
 
-
-##### =========================================================
-##### ZSH PLUGINS
-##### =========================================================
-
-if [[ $IS_ROOT -eq 0 ]]; then
-
-    # Autosuggestions
-    if [[ -f /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
-        source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
-    fi
-
-    # Syntax highlighting should normally be sourced last
-    if [[ -f /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
-        source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-    fi
-
+# Load syntax highlighting last.
+if [[ -r /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
+    source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+fi
+if [[ -r /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
+    source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi
