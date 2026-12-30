@@ -1,16 +1,33 @@
-# EverydayConfigs
+# Everyday Configs
 
-Shell profiles and configuration notes I use across Windows, Linux and macOS. Start with the profile for your platform and copy the functions you need.
+Shell profiles I use on Windows, Linux and Apple Silicon Macs. Pick a platform to see the shortcuts, or open the actual startup file to review what runs in your shell.
 
-| Platform | What to explore |
-| --- | --- |
-| Windows | [PowerShell profile and shortcuts](Windows/Powershell.md) |
-| Linux | [Ubuntu shell setup](Debian/Ubuntu.md), [Fedora](RHEL/Fedora.md) and [AlmaLinux](RHEL/Alma10.md) |
-| macOS | [Zsh profile](macOS/ZSH.md) |
-| Cross-platform | [Vim settings](Vim/Vim.md) and [SSH configuration template](Miscellaneous/ssh-config-template) |
+| Platform | Setup guide | Profile |
+| --- | --- | --- |
+| Windows | [PowerShell 7](Windows/Powershell.md) | [Microsoft.PowerShell_profile.ps1](Windows/Microsoft.PowerShell_profile.ps1) |
+| macOS | [Zsh and Homebrew](macOS/ZSH.md) | [apple-silicon.zshrc](macOS/apple-silicon.zshrc) |
+| Ubuntu | [Bash and APT](Debian/Ubuntu.md) | [ubuntu.bashrc](Debian/ubuntu.bashrc) |
+| Debian | [Zsh and APT](Debian/Zsh.md) | [debian.zshrc](Debian/debian.zshrc) |
+| Fedora | [Bash and DNF](RHEL/Fedora.md) | [fedora.bashrc](RHEL/fedora.bashrc) |
+| AlmaLinux 10 | [Bash and DNF](RHEL/Alma10.md) | [alma10.bashrc](RHEL/alma10.bashrc) |
 
-## Trying a configuration
+## Try a profile
 
-Back up your current profile before editing. Review paths, aliases and package dependencies for your machine. Test changes in a second terminal so the original session stays available for recovery.
+Start in the repository root. Read the file before loading it. Profiles can change command names, history, search paths and package management shortcuts. Keep your original terminal open while testing a second shell.
 
-Keep hostnames, credentials and private keys out of tracked files.
+```bash
+# Start a separate interactive Bash session on Ubuntu
+bash --noprofile --rcfile "$PWD/Debian/ubuntu.bashrc" -i
+```
+
+Type `exit` to return. For Windows and Zsh, follow the platform guide. Merge the functions you want into a backed-up profile. Keep local credentials and machine-specific settings outside Git.
+
+## Other references
+
+- [Vim configuration](Vim/Vim.md) covers editing shortcuts, folding and the status line.
+- [SSH client template](Miscellaneous/ssh-config-template) provides a starting point for local host entries.
+- [Maintenance notes](docs/maintenance.md) explain changes to older scripts and shortcuts.
+
+## Checks
+
+Run `bash tests/check-shells.sh` with Bash and Zsh installed. Run `pwsh -NoProfile -File tests/Test-Profile.ps1` for PowerShell. The tests use sample peer data and a simulated Recycle Bin command. They do not install profiles or upgrade packages.

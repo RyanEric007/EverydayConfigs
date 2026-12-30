@@ -1,161 +1,25 @@
 # Zsh for Apple Silicon Macs
 
-This setup uses the built-in Zsh shell and supports Homebrew under `/opt/homebrew`.
+[Open apple-silicon.zshrc](apple-silicon.zshrc) · [All platforms](../README.md)
 
-## Install for your account
+## Preview
 
-1. Back up your existing configuration in Terminal.
-
-   ```zsh
-   if [[ -f ~/.zshrc ]]; then
-       backup=$(mktemp "$HOME/.zshrc.backup.XXXXXXXX") && cp -p ~/.zshrc "$backup" && echo "Backup saved to $backup"
-   fi
-   ```
-
-2. Open `~/.zshrc` in your editor and replace its contents with the complete configuration below.
-3. Save the file and run `/bin/zsh -n ~/.zshrc && exec /bin/zsh -l` to check the syntax and reload Zsh.
-
-## Complete ~/.zshrc
+From the repository root, review the file and check its syntax. Start a fresh Zsh session with `zsh -f` in the repository root before running these commands.
 
 ```zsh
-# macOS · Apple Silicon · interactive Zsh
-[[ -o interactive ]] || return
+zsh -n macOS/apple-silicon.zshrc && source macOS/apple-silicon.zshrc
+```
 
-# Keep privileged shells independent of user plugins and completion caches.
-if (( EUID == 0 )); then
-    PATH=/usr/bin:/bin:/usr/sbin:/sbin
-    fpath=(/usr/share/zsh/$ZSH_VERSION/functions /usr/share/zsh/site-functions)
-    PROMPT='%F{red}┌─%F{white}%n🍎%m%F{red} [%~]%f
-%F{red}└─%F{white}# %f'
-    RPROMPT='%F{yellow}%*%f'
-    alias rm='rm -i' cp='cp -i' mv='mv -i'
-    return
-fi
+Type `exit` to return. Shell startup may write history or caches. To keep selected settings, back up `~/.zshrc` and merge the sections you want in an editor.
 
-# Login shells initialize Homebrew in ~/.zprofile.
-typeset -gU path PATH fpath
-if [[ -x /opt/homebrew/bin/brew && ( $HOMEBREW_PREFIX != /opt/homebrew || :$PATH: != *:/opt/homebrew/bin:* ) ]]; then
-    eval "$(/opt/homebrew/bin/brew shellenv zsh)"
-fi
-
-# Keep Python 3.14 as the default. Activated environments take precedence.
-for _rj_dir in /opt/homebrew/opt/python@3.14/libexec/bin \
-    "$HOME/Library/Python/3.14/bin" "$HOME/.local/bin" \
-    "$HOME/.lmstudio/bin" "$HOME/.grok/bin"; do
-    [[ -d $_rj_dir ]] && path=("$_rj_dir" "${path[@]}")
-done
-[[ -d $HOME/.docker/bin ]] && path+=("$HOME/.docker/bin")
-[[ -n $CONDA_PREFIX && -d $CONDA_PREFIX/bin ]] && path=("$CONDA_PREFIX/bin" "${path[@]}")
-[[ -n $VIRTUAL_ENV && -d $VIRTUAL_ENV/bin ]] && path=("$VIRTUAL_ENV/bin" "${path[@]}")
-
-# History is persistent. Only completion data belongs in the cache.
-export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
-HISTFILE="$HOME/.zsh_history"
-HISTSIZE=100000
-SAVEHIST=50000
-unsetopt INC_APPEND_HISTORY INC_APPEND_HISTORY_TIME NULL_GLOB
-setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE HIST_REDUCE_BLANKS
-setopt HIST_EXPIRE_DUPS_FIRST HIST_FIND_NO_DUPS HIST_VERIFY
-setopt NOMATCH EXTENDED_GLOB NO_CASE_GLOB NO_BEEP INTERACTIVE_COMMENTS PIPE_FAIL
-
-# Completion
-for _rj_dir in /opt/homebrew/share/zsh/site-functions \
-    "$HOME/.docker/completions" "$HOME/.grok/completions/zsh"; do
-    [[ -d $_rj_dir ]] && fpath=("$_rj_dir" "${fpath[@]}")
-done
-unset _rj_dir
-autoload -Uz compinit add-zsh-hook
-if [[ -d $XDG_CACHE_HOME/zsh ]] || mkdir -p -m 700 "$XDG_CACHE_HOME/zsh"; then
-    compinit -d "$XDG_CACHE_HOME/zsh/zcompdump-$ZSH_VERSION"
-else
-    compinit -D
-fi
-
-# Prompt and terminal title
-PROMPT='%F{green}┌─%F{blue}%n🍏%m%F{green} [%~]%f
-%F{green}└─%F{blue}$ %f'
-RPROMPT='%F{yellow}%*%f'
-_rj_precmd() {
-    local rc=$? title
-    if [[ -t 1 && $TERM != dumb ]]; then
-        title=${(%):-%n@%m: %~}
-        printf '\033]0;%s\007' "${title//[[:cntrl:]]/}"
-    fi
-    (( rc )) && print -P "%F{red}[exit $rc]%f"
-    return 0
-}
-add-zsh-hook precmd _rj_precmd
-
-# Everyday commands
-export EDITOR=vim VISUAL=vim PAGER=less
-alias ls='ls -G' ll='ls -lahG' la='ls -laG' l='ls -lG' lt='ls -ltrhG'
-alias ..='cd ..' ...='cd ../..'
-alias rm='rm -i' cp='cp -i' mv='mv -i'
-alias grep='grep --color=auto' c=clear h='fc -l 1' q=exit
-alias finder='open .' reload='exec zsh -l' zshrc='vim ~/.zshrc'
-alias pathlist='print -l -- $path'
-alias py=python3
-if (( $+commands[ipython3] )); then
-    alias ipy=ipython3
-elif (( $+commands[ipython] )); then
-    alias ipy=ipython
-fi
-alias venv='uv venv' activate='source .venv/bin/activate' uvr='uv run' jlab='jupyter lab'
-alias dps='docker ps' dpa='docker ps -a' dc='docker compose'
-alias dcu='docker compose up -d' dcd='docker compose down' dlogs='docker compose logs -f'
-if (( $+commands[brew] )); then
-    export HOMEBREW_NO_ASK=1 HOMEBREW_NO_ENV_HINTS=1
-    alias u='brew update && brew upgrade && brew cleanup'
-    alias brewdoctor='brew doctor' bo='brew outdated'
-fi
-
-# Networking
-alias myip='curl -fsS --max-time 10 https://checkip.amazonaws.com'
-alias ports='lsof -nP -iTCP -sTCP:LISTEN'
-lip() {
-    local iface
-    iface=$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')
-    if [[ -n $iface ]] && ipconfig getifaddr "$iface" 2>/dev/null; then
-        return 0
-    fi
-    ipconfig getifaddr en0
-}
-
-# Tailscale
-if [[ -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]]; then
-    alias tailscale='/Applications/Tailscale.app/Contents/MacOS/Tailscale'
-fi
-_rj_ts_table() {
-    command -v jq >/dev/null || { print -u2 'jq is required. Run brew install jq.'; return 1; }
-    command -v tailscale >/dev/null || { print -u2 'Tailscale CLI unavailable.'; return 1; }
-    local host ipv4 ipv6
-    printf "%-20s %-18s %-40s\n" HOST IPv4 IPv6 ---- ---- ----
-    tailscale status --json | jq -r --arg mode "$1" '
-        (if $mode == "self" then .Self else .Peer[]? end)
-        | select(. != null)
-        | [(.HostName // "-"),
-           ([.TailscaleIPs[]? | select(contains(":") | not)][0] // "-"),
-           ([.TailscaleIPs[]? | select(contains(":"))][0] // "-")]
-        | @tsv' |
-    while IFS=$'\t' read -r host ipv4 ipv6; do
-        printf "%-20s %-18s %-40s\n" "$host" "$ipv4" "$ipv6"
-    done
-}
-tsips() { _rj_ts_table peers; }
-tsme() { _rj_ts_table self; }
-tsping() {
-    [[ -n $1 ]] || { print -u2 'Usage: tsping <hostname>'; return 1; }
-    tailscale ping "$1"
-}
-
-# Load syntax highlighting last.
-if [[ -r /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
-    source /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
-fi
-if [[ -r /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
-    source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+```zsh
+if [ -f ~/.zshrc ]; then
+    backup=$(mktemp "$HOME/.zshrc.backup.XXXXXXXX") && cp -p ~/.zshrc "$backup" && echo "Saved $backup"
 fi
 ```
+
+Check the edited file with `zsh -n ~/.zshrc` and open a second terminal. If startup fails, restore the saved copy from the original session.
+
 
 ## Upgrading from the previous version
 
