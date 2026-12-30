@@ -1,29 +1,16 @@
 # EverydayConfigs
 
-My personal collection of configuration files, shell shortcuts, and tools for everyday work on Windows, Linux, and macOS.
+Shell profiles and configuration notes I use across Windows, Linux and macOS. Start with the profile for your platform and copy the functions you need.
 
-This repo keeps my daily configs in one place — and might help others set up similar environments!
+| Platform | What to explore |
+| --- | --- |
+| Windows | [PowerShell profile and shortcuts](Windows/Powershell.md) |
+| Linux | [Ubuntu shell setup](Debian/Ubuntu.md), [Fedora](RHEL/Fedora.md) and [AlmaLinux](RHEL/Alma10.md) |
+| macOS | [Zsh profile](macOS/ZSH.md) |
+| Cross-platform | [Vim settings](Vim/Vim.md) and [SSH configuration template](Miscellaneous/ssh-config-template) |
 
----
+## Trying a configuration
 
-## Features
+Back up your current profile before editing. Review paths, aliases and package dependencies for your machine. Test changes in a second terminal so the original session stays available for recovery.
 
-- **PowerShell Profiles**
-  - Custom aliases and functions for system tasks
-  - Shortcuts for Python tools, network lookups, and more
-- **Shell Configs** (coming soon)
-  - bash, zsh, and other shell tweaks
-- **Editor Settings**
-  - VS Code settings
-- **Handy Scripts**
-  - Utility scripts for routine tasks
-
----
-
-## 🔧 Usage
-
-Clone the repo:
-
-```bash
-git clone https://github.com/RyanEric007/EverydayConfigs.git
-```
+Keep hostnames, credentials and private keys out of tracked files.
