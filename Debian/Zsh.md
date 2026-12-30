@@ -1,14 +1,9 @@
-# Kali
----
+# Zsh profile for Debian-based systems
 
-Backup the existing profile and create the new one
-```sh
-mv ~/.zshrc ~/.zshrc.bak && vim ~/.zshrc
-```
+Back up `~/.zshrc` and review the paths and package aliases before merging these settings. Open a second terminal to test the profile.
 
-## .bashrc
-```bash
-# ~/.zshrc - Customized for Kali Linux 2025.2
+```zsh
+# ~/.zshrc
 
 # --------------------------------------------------------
 # Shell options for usability
@@ -114,7 +109,7 @@ precmd() {
 # Prompt configuration
 # --------------------------------------------------------
 
-# Detect chroot (for Debian/Kali)
+# Detect chroot (for Debian-based systems)
 if [ -z "${debian_chroot:-}" ] && [ -r /etc/debian_chroot ]; then
     debian_chroot=$(cat /etc/debian_chroot)
 fi
@@ -251,7 +246,7 @@ alias pip='pip3'
 alias ..='cd ..'
 alias ...='cd ../..'
 
-# System updates (Kali/apt)
+# System updates (apt)
 alias u='sudo apt update && sudo apt full-upgrade -y && sudo apt autoremove -y && sudo apt autoclean -y && sudo apt clean && sudo apt dist-upgrade -y'
 
 # Miscellaneous
