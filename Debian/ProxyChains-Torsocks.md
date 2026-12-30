@@ -41,7 +41,7 @@ sudo vim /etc/proxychains4.conf
 Paste exactly this:
 
 ```sh
-# proxychains4.conf — Kali + Tor (CLI-safe, no DNS leaks)
+# proxychains4.conf — Tor configuration example
 
 # ----------------------------
 # Chain behavior
