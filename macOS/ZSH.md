@@ -1,10 +1,21 @@
 # Zsh for Apple Silicon Macs
 
-The complete [macOS .zshrc](./.zshrc) is included below. It uses the built-in Zsh shell and works with Homebrew under `/opt/homebrew`.
+This setup uses the built-in Zsh shell and supports Homebrew under `/opt/homebrew`.
+
+## Install for your account
+
+1. Back up your existing configuration in Terminal.
+
+   ```zsh
+   if [[ -f ~/.zshrc ]]; then
+       backup=$(mktemp "$HOME/.zshrc.backup.XXXXXXXX") && cp -p ~/.zshrc "$backup" && echo "Backup saved to $backup"
+   fi
+   ```
+
+2. Open `~/.zshrc` in your editor and replace its contents with the complete configuration below.
+3. Save the file and run `/bin/zsh -n ~/.zshrc && exec /bin/zsh -l` to check the syntax and reload Zsh.
 
 ## Complete ~/.zshrc
-
-Copy this block into `~/.zshrc`, or follow the installation steps below to use the file from the repository.
 
 ```zsh
 # macOS · Apple Silicon · interactive Zsh
@@ -145,25 +156,6 @@ if [[ -r /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
     source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi
 ```
-
-## Install for your account
-
-From the root of the cloned EverydayConfigs repository, review the file and run this in Zsh. It checks the syntax and backs up an existing config before replacing it.
-
-```zsh
-(
-    set -e
-    /bin/zsh -n macOS/.zshrc
-    if [[ -e ~/.zshrc ]]; then
-        backup=$(mktemp "$HOME/.zshrc.backup.XXXXXXXX")
-        cp -p ~/.zshrc "$backup"
-        echo "Backup saved to $backup"
-    fi
-    cp macOS/.zshrc ~/.zshrc
-)
-```
-
-Open a new Terminal tab. This setup does not require changing the root login shell.
 
 ## Upgrading from the previous version
 
