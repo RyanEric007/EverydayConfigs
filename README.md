@@ -22,6 +22,11 @@ bash --noprofile --rcfile "$PWD/Debian/ubuntu.bashrc" -i
 
 Type `exit` to return. For Windows and Zsh, follow the platform guide. Merge the functions you want into a backed-up profile. Keep local credentials and machine-specific settings outside Git.
 
+## Codex and PowerShell
+
+- [AI workspace handbook](docs/AI-Workspace-Handbook.md) covers AGENTS.md, MEMORY.md, handoffs and reusable project instructions.
+- [PowerShell MCP setup](docs/PowerShell-MCP.md) includes the Python server, registration commands, verification and troubleshooting.
+
 ## Other references
 
 - [Vim configuration](Vim/Vim.md) covers editing shortcuts, folding and the status line.
